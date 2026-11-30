@@ -1,0 +1,24 @@
+name: Bare Site Tree
+description: Writes a simple index.html file tree of a folder for GitHub Pages.
+inputs:
+  path:
+    description: Folder to index.
+    required: true
+  title:
+    description: Page h1 and title.
+    default: Files
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.path }}
+      env:
+        TITLE: ${{ inputs.title }}
+      run: |
+        command -v tree >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq tree; }
+        tree -H '' -h -T "$TITLE" --noreport --charset utf-8 -I index.html -o index.html
+        sed -i -E \
+          -e 's#\[[^]]*\](&nbsp;)+(<a href="[^"]*/")#\2#' \
+          -e 's#\[(&nbsp;)*([^]]*)\](&nbsp;)+(<a [^>]*>[^<]*</a>)#\4 \&nbsp;(\2)#' \
+          -e '/<hr>/,/<\/p>/d' \
+          index.html
